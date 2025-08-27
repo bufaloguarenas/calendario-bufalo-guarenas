@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendario Septiembre 2025 - Seguimiento de Tareas</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            padding: 20px;
+        }
+        .calendar-container {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        .calendar-header {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+        }
+        .day-header {
+            text-align: center;
+            font-weight: bold;
+            padding: 10px;
+            background-color: #e9ecef;
+            border-radius: 5px;
+        }
+        .calendar-day {
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 10px;
+            min-height: 200px;
+            background-color: white;
+            transition: all 0.3s ease;
+        }
+        .calendar-day:hover {
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            transform: translateY(-3px);
+        }
+        .day-number {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-align: right;
+            color: #2c3e50;
+        }
+        .weekend {
+            background-color: #f8f9fa;
+        }
+        .form-group {
+            margin-bottom: 8px;
+        }
+        select, input {
+            width: 100%;
+            padding: 5px;
+            border-radius: 4px;
+            border: 1px solid #ced4da;
+            font-size: 0.85rem;
+        }
+        label {
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-bottom: 2px;
+            color: #495057;
+        }
+        .charts-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 30px;
+        }
+        .chart-box {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+        }
+        .completed {
+            border-left: 4px solid #28a745;
+        }
+        .not-completed {
+            border-left: 4px solid #dc3545;
+        }
+        .in-progress {
+            border-left: 4px solid #ffc107;
+        }
+        .empty-day {
+            background-color: #f8f9fa;
+            border: 1px dashed #dee2e6;
+        }
+        h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+        .instructions {
+            background-color: #e9ecef;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .export-btn {
+            margin-bottom: 20px;
+        }
+        @media (max-width: 1200px) {
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+        }
+        @media (max-width: 768px) {
+            .calendar-grid {
+                grid-template-columns: 1fr;
+            }
+            .calendar-day {
+                min-height: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="calendar-header">
+            <h1>CALENDARIO SEPTIEMBRE 2025 - SEGUIMIENTO DE TAREAS</h1>
+            <p>Planificación y seguimiento de actividades del equipo</p>
+        </div>
+        
+        <div class="instructions">
+            <h4>Instrucciones:</h4>
+            <p>1. Completa los campos para cada día: Tema, Tarea, Responsable, Canal y Estado.</p>
+            <p>2. Los datos se guardan automáticamente en tu navegador.</p>
+            <p>3. Para compartir con tu equipo, exporta los datos y envíalos o impórtalos en otro equipo.</p>
+            <p>4. Para publicar online: Sube este archivo a GitHub Pages, Netlify o Vercel (gratis).</p>
+        </div>
+        
+        <button class="btn btn-primary export-btn" onclick="exportData()">Exportar Datos</button>
+        <button class="btn btn-success export-btn" onclick="importData()" style="margin-left: 10px;">Importar Datos</button>
+        <input type="file" id="importFile" style="display: none;" accept=".json">
+        
+        <div class="calendar-container">
+            <div class="calendar-grid">
+                <!-- Días de la semana -->
+                <div class="day-header">Lunes</div>
+                <div class="day-header">Martes</div>
+                <div class="day-header">Miércoles</div>
+                <div class="day-header">Jueves</div>
+                <div class="day-header">Viernes</div>
+                <div class="day-header">Sábado</div>
+                <div class="day-header">Domingo</div>
+                
+                <!-- Días del mes -->
+                <!-- Los días se generarán mediante JavaScript -->
+            </div>
+        </div>
+        
+        <div class="charts-container">
+            <div class="chart-box">
+                <h2>Efectividad por Responsable</h2>
+                <canvas id="effectivenessChart"></canvas>
+            </div>
+            <div class="chart-box">
+                <h2>Distribución de Tareas</h2>
+                <canvas id="tasksChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Datos para los selectores
+            const responsables = ['Jeynner', 'Jennifer', 'Patricia', 'Oliver', 'Jimnay'];
+            const tareas = ['Story', 'Reel', 'Post', 'Carrusel', 'Dinamica', 'Serie'];
+            const canales = ['Whatsapp', 'Instagram', 'Ambos'];
+            const estados = ['Completado', 'No completado', 'En progreso'];
+            
+            // Crear los días del calendario
+            const calendarGrid = document.querySelector('.calendar-grid');
+            
+            // Septiembre 2025 empieza en lunes (1 de septiembre) y tiene 30 días
+            const totalDays = 30;
+            
+            // Añadir los días del mes
+            for (let i = 1; i <= totalDays; i++) {
+                const dayElement = document.createElement('div');
+                dayElement.classList.add('calendar-day');
+                
+                // Añadir clase weekend para sábados y domingos
+                const dayOfWeek = (i - 1) % 7;
+                if (dayOfWeek === 5 || dayOfWeek === 6) {
+                    dayElement.classList.add('weekend');
+                }
+                
+                dayElement.innerHTML = `
+                    <div class="day-number">${i}</div>
+                    <div class="form-group">
+                        <label>Tema:</label>
+                        <input type="text" class="form-control topic" data-day="${i}" placeholder="Tema de la tarea">
+                    </div>
+                    <div class="form-group">
+                        <label>Tarea:</label>
+                        <select class="form-select task-type" data-day="${i}">
+                            <option value="">Seleccionar...</option>
+                            ${tareas.map(task => `<option value="${task}">${task}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Responsable:</label>
+                        <select class="form-select responsible" data-day="${i}">
+                            <option value="">Seleccionar...</option>
+                            ${responsables.map(resp => `<option value="${resp}">${resp}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Canal:</label>
+                        <select class="form-select channel" data-day="${i}">
+                            <option value="">Seleccionar...</option>
+                            ${canales.map(channel => `<option value="${channel}">${channel}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Estado:</label>
+                        <select class="form-select status" data-day="${i}">
+                            <option value="">Seleccionar...</option>
+                            ${estados.map(status => `<option value="${status}">${status}</option>`).join('')}
+                        </select>
+                    </div>
+                `;
+                
+                calendarGrid.appendChild(dayElement);
+            }
+            
+            // Cargar datos guardados si existen
+            loadSavedData();
+            
+            // Añadir event listeners para guardar cuando cambia cualquier campo
+            document.querySelectorAll('select, input').forEach(field => {
+                field.addEventListener('change', function() {
+                    saveData();
+                    updateCharts();
+                    updateDayStyle(this.closest('.calendar-day'));
+                });
+            });
+            
+            // Inicializar gráficos
+            initializeCharts();
+            
+            // Función para actualizar el estilo del día según su estado
+            function updateDayStyle(dayElement) {
+                const status = dayElement.querySelector('.status').value;
+                
+                dayElement.classList.remove('completed', 'not-completed', 'in-progress');
+                
+                if (status === 'Completado') {
+                    dayElement.classList.add('completed');
+                } else if (status === 'No completado') {
+                    dayElement.classList.add('not-completed');
+                } else if (status === 'En progreso') {
+                    dayElement.classList.add('in-progress');
+                }
+            }
+            
+            // Función para guardar datos en localStorage
+            function saveData() {
+                const data = {};
+                
+                document.querySelectorAll('.calendar-day').forEach((day, index) => {
+                    const dayNumber = index + 1;
+                    data[dayNumber] = {
+                        topic: day.querySelector('.topic').value,
+                        task: day.querySelector('.task-type').value,
+                        responsible: day.querySelector('.responsible').value,
+                        channel: day.querySelector('.channel').value,
+                        status: day.querySelector('.status').value
+                    };
+                });
+                
+                localStorage.setItem('calendarData', JSON.stringify(data));
+            }
+            
+            // Función para cargar datos guardados
+            function loadSavedData() {
+                const savedData = localStorage.getItem('calendarData');
+                if (savedData) {
+                    const data = JSON.parse(savedData);
+                    
+                    for (const day in data) {
+                        if (data.hasOwnProperty(day)) {
+                            const dayData = data[day];
+                            const dayElement = document.querySelector(`.task-type[data-day="${day}"]`).closest('.calendar-day');
+                            
+                            if (dayElement) {
+                                dayElement.querySelector('.topic').value = dayData.topic || '';
+                                dayElement.querySelector('.task-type').value = dayData.task || '';
+                                dayElement.querySelector('.responsible').value = dayData.responsible || '';
+                                dayElement.querySelector('.channel').value = dayData.channel || '';
+                                dayElement.querySelector('.status').value = dayData.status || '';
+                                
+                                updateDayStyle(dayElement);
+                            }
+                        }
+                    }
+                }
+            }
+            
+            // Función para exportar datos
+            window.exportData = function() {
+                const data = localStorage.getItem('calendarData');
+                if (!data) {
+                    alert('No hay datos para exportar');
+                    return;
+                }
+                
+                const blob = new Blob([data], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'calendario_septiembre2025.json';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            };
+            
+            // Función para importar datos
+            window.importData = function() {
+                document.getElementById('importFile').click();
+            };
+            
+            // Manejar la importación de datos
+            document.getElementById('importFile').addEventListener('change', function(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = JSON.parse(e.target.result);
+                        localStorage.setItem('calendarData', JSON.stringify(data));
+                        loadSavedData();
+                        updateCharts();
+                        alert('Datos importados correctamente');
+                    } catch (error) {
+                        alert('Error al importar los datos: ' + error.message);
+                    }
+                };
+                reader.readAsText(file);
+            });
+            
+            // Función para inicializar gráficos
+            function initializeCharts() {
+                updateCharts();
+            }
+            
+            // Función para actualizar gráficos según los datos
+            function updateCharts() {
+                // Recopilar datos para los gráficos
+                const effectivenessData = {};
+                const taskDistribution = {};
+                
+                responsables.forEach(resp => {
+                    effectivenessData[resp] = { completed: 0, total: 0 };
+                });
+                
+                tareas.forEach(task => {
+                    taskDistribution[task] = 0;
+                });
+                
+                // Contar tareas por responsable y estado
+                document.querySelectorAll('.calendar-day').forEach(day => {
+                    const responsible = day.querySelector('.responsible').value;
+                    const task = day.querySelector('.task-type').value;
+                    const status = day.querySelector('.status').value;
+                    
+                    if (responsible && task) {
+                        // Datos para efectividad
+                        effectivenessData[responsible].total++;
+                        if (status === 'Completado') {
+                            effectivenessData[responsible].completed++;
+                        }
+                        
+                        // Datos para distribución de tareas
+                        taskDistribution[task]++;
+                    }
+                });
+                
+                // Calcular porcentajes de efectividad
+                const responsablesLabels = [];
+                const effectivenessValues = [];
+                
+                for (const resp in effectivenessData) {
+                    if (effectivenessData[resp].total > 0) {
+                        responsablesLabels.push(resp);
+                        effectivenessValues.push(
+                            (effectivenessData[resp].completed / effectivenessData[resp].total) * 100
+                        );
+                    }
+                }
+                
+                // Preparar datos para el gráfico de distribución de tareas
+                const taskLabels = [];
+                const taskValues = [];
+                
+                for (const task in taskDistribution) {
+                    if (taskDistribution[task] > 0) {
+                        taskLabels.push(task);
+                        taskValues.push(taskDistribution[task]);
+                    }
+                }
+                
+                // Crear o actualizar gráfico de efectividad
+                const effectivenessCtx = document.getElementById('effectivenessChart').getContext('2d');
+                if (window.effectivenessChartInstance) {
+                    window.effectivenessChartInstance.destroy();
+                }
+                
+                window.effectivenessChartInstance = new Chart(effectivenessCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: responsablesLabels,
+                        datasets: [{
+                            label: 'Porcentaje de efectividad (%)',
+                            data: effectivenessValues,
+                            backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 100,
+                                title: {
+                                    display: true,
+                                    text: 'Porcentaje de completado'
+                                }
+                            }
+                        }
+                    }
+                });
+                
+                // Crear o actualizar gráfico de distribución de tareas
+                const tasksCtx = document.getElementById('tasksChart').getContext('2d');
+                if (window.tasksChartInstance) {
+                    window.tasksChartInstance.destroy();
+                }
+                
+                window.tasksChartInstance = new Chart(tasksCtx, {
+                    type: 'pie',
+                    data: {
+                        labels: taskLabels,
+                        datasets: [{
+                            data: taskValues,
+                            backgroundColor: [
+                                'rgba(255, 99, 132, 0.5)',
+                                'rgba(54, 162, 235, 0.5)',
+                                'rgba(255, 206, 86, 0.5)',
+                                'rgba(75, 192, 192, 0.5)',
+                                'rgba(153, 102, 255, 0.5)',
+                                'rgba(255, 159, 64, 0.5)'
+                            ],
+                            borderColor: [
+                                'rgba(255, 99, 132, 1)',
+                                'rgba(54, 162, 235, 1)',
+                                'rgba(255, 206, 86, 1)',
+                                'rgba(75, 192, 192, 1)',
+                                'rgba(153, 102, 255, 1)',
+                                'rgba(255, 159, 64, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'right',
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
